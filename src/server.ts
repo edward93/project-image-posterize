@@ -2,6 +2,7 @@ import express from "express";
 import multer from "multer";
 import sharp from "sharp";
 import path from "path";
+import fs from "fs";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -10,10 +11,16 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const port = 3000;
 
+// Ensure upload directory exists
+const uploadDir = path.join(__dirname, "../public/uploads");
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
 // Multer storage config
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, path.join(__dirname, "../public/uploads"));
+    cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
     cb(null, Date.now() + path.extname(file.originalname));
@@ -35,7 +42,7 @@ app.post("/upload", upload.single("image"), (req, res) => {
 
 // Posterize endpoint
 app.post("/posterize", async (req, res) => {
-  const { filename, thresholds, colors } = req.body;
+  const { filename, thresholds, colors, contrast } = req.body;
 
   if (!filename) {
     return res.status(400).json({ error: "Filename required" });
@@ -44,7 +51,8 @@ app.post("/posterize", async (req, res) => {
   const inputPath = path.join(__dirname, "../public/uploads", filename);
   const outputPath = path.join(__dirname, "../public/uploads", "output.png");
 
-  const image = sharp(inputPath).greyscale();
+  // Apply grayscale and contrast before quantization
+  const image = sharp(inputPath).greyscale().linear(contrast ?? 1, 0);
   const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
 
   const t1 = thresholds[0];

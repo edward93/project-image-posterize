@@ -32,6 +32,14 @@
 
   <div id="controls" style="display:none;">
     <h2>Adjust Buckets</h2>
+
+    <!-- Contrast Control -->
+    <div class="control-row">
+      <label>Contrast:</label>
+      <input type="range" id="contrast-slider" min="0.5" max="3" step="0.1" value="1" />
+      <input type="number" id="contrast-number" min="0.5" max="3" step="0.1" value="1" style="width:60px;" />
+    </div>
+
     <div id="buckets"></div>
     <button id="apply">Apply</button>
   </div>
@@ -48,6 +56,19 @@
     let uploadedFilename = null;
     let thresholds = [85, 170]; // default thresholds
     let colors = ["#000000", "#808080", "#ffffff"]; // default black, gray, white
+    let contrast = 1.0; // default contrast
+
+    const contrastSlider = document.getElementById("contrast-slider");
+    const contrastNumber = document.getElementById("contrast-number");
+
+    contrastSlider.addEventListener("input", () => {
+      contrast = +contrastSlider.value;
+      contrastNumber.value = contrastSlider.value;
+    });
+    contrastNumber.addEventListener("input", () => {
+      contrast = +contrastNumber.value;
+      contrastSlider.value = contrastNumber.value;
+    });
 
     // Upload image
     uploadForm.addEventListener('submit', async (e) => {
@@ -126,7 +147,7 @@
       const res = await fetch('/posterize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: uploadedFilename, thresholds, colors })
+        body: JSON.stringify({ filename: uploadedFilename, thresholds, colors, contrast })
       });
       const data = await res.json();
       preview.src = `/uploads/${data.output}?t=${Date.now()}`;
